@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Test Receiver Quiz</title>
+  <script src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 48px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Arial, sans-serif;
+    }
+    .scores {
+      font-size: 28px;
+      color: #38bdf8;
+      margin-bottom: 24px;
+    }
+    .question {
+      font-size: 42px;
+      font-weight: bold;
+      margin-bottom: 32px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 24px;
+      font-size: 28px;
+    }
+    .card.used {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <div id="scores" class="scores">Scores : Joueur 1 (0) - Joueur 2 (0)</div>
+  <div id="question" class="question">En attente d'une question...</div>
+  <div id="grid" class="grid"></div>
+
+  <script>
+    const NAMESPACE = 'urn:x-cast:com.test.famille';
+    const context = cast.framework.CastReceiverContext.getInstance();
+
+    function renderState(payload) {
+      if (payload.scores) {
+        document.getElementById('scores').textContent =
+          `Scores : Joueur 1 (${payload.scores[0] ?? 0}) - Joueur 2 (${payload.scores[1] ?? 0})`;
+      }
+      if (payload.question) {
+        document.getElementById('question').textContent = payload.question;
+      }
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      (payload.propositions || []).forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'card' + (item.used ? ' used' : '');
+        div.textContent = item.label;
+        grid.appendChild(div);
+      });
+    }
+
+    context.addCustomMessageListener(NAMESPACE, (event) => {
+      const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      if (data && data.type === 'SYNC_STATE') {
+        renderState(data.payload || {});
+      }
+    });
+
+    context.start();
+  </script>
+</body>
+</html>
